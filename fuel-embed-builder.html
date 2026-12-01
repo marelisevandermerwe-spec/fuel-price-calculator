@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fuel calculator: embed code builder</title>
+<style>
+  :root { --text:#1a1a1a; --muted:#5f6368; --border:#d9dce1; --accent:#0b5cad; --ok:#0a7a3d; --bad:#c0262d; --bg:#f6f7f9; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; color:var(--text); background:var(--bg); line-height:1.45; }
+  .wrap { max-width:1060px; margin:0 auto; padding:20px; display:grid; grid-template-columns: 1fr 400px; gap:24px; align-items:start; }
+  @media (max-width: 940px) { .wrap { grid-template-columns: 1fr; } }
+  h1 { font-size:1.35rem; margin:0 0 4px; }
+  h2 { font-size:1rem; margin:0 0 10px; }
+  h3 { font-size:.95rem; margin:0; }
+  .sub { color:var(--muted); margin:0 0 18px; }
+  .step { background:#fff; border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:14px; }
+  .num { display:inline-block; width:22px; height:22px; line-height:22px; text-align:center; border-radius:50%; background:var(--accent); color:#fff; font-size:.8rem; font-weight:700; margin-right:6px; }
+  label { display:block; font-weight:600; font-size:.88rem; margin-bottom:4px; }
+  .from { font-weight:400; color:var(--muted); font-size:.8rem; margin:0 0 6px; }
+  .from q { font-style:italic; }
+  input[type=text], select { width:100%; font:inherit; padding:9px 10px; border:1px solid var(--border); border-radius:7px; background:#fff; }
+  input:disabled, select:disabled { background:#f0f1f3; color:#8a8f96; }
+  input:focus-visible, select:focus-visible, button:focus-visible, textarea:focus-visible { outline:3px solid var(--accent); outline-offset:1px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .read { font-size:.8rem; margin-top:3px; min-height:1.1em; }
+  .read.ok { color:var(--ok); } .read.bad { color:var(--bad); }
+  .radios label { display:inline-block; font-weight:400; margin-right:16px; }
+  .out textarea { width:100%; height:140px; font:.8rem/1.4 ui-monospace,Menlo,Consolas,monospace; padding:10px; border:1px solid var(--border); border-radius:7px; resize:vertical; }
+  button.copy { margin-top:8px; font:inherit; font-weight:600; padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; }
+  button.copy:disabled { background:#aab4c0; cursor:not-allowed; }
+  .msg { font-size:.85rem; margin-top:6px; }
+  .preview { position:sticky; top:12px; }
+  .preview iframe { width:100%; height:800px; border:1px solid var(--border); border-radius:10px; background:#fff; }
+  details { margin-top:4px; } summary { cursor:pointer; color:var(--muted); font-size:.85rem; }
+  .tip { background:#fff8e1; border:1px solid #f0dca0; border-radius:8px; padding:10px 12px; font-size:.85rem; margin-bottom:14px; }
+  .tip ul { margin:6px 0 0; padding-left:18px; }
+
+  .fuel { border:1px solid var(--border); border-radius:9px; padding:12px; margin-bottom:12px; }
+  .fuel header { margin-bottom:8px; }
+  .fuel .from { margin:2px 0 0; }
+  .cols { display:grid; grid-template-columns: 110px 1fr 1fr; gap:8px 10px; align-items:start; }
+  @media (max-width:560px) { .cols { grid-template-columns: 1fr 1fr; } .cols .rowlabel { grid-column:1 / -1; } }
+  .colhead { font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); }
+  .rowlabel { font-size:.85rem; font-weight:600; padding-top:9px; }
+  .rowlabel small { display:block; font-weight:400; color:var(--muted); font-size:.75rem; }
+  .pair { display:grid; grid-template-columns: 1fr 1.15fr; gap:6px; }
+  .same { font-weight:400; font-size:.8rem; display:flex; gap:6px; align-items:center; margin:0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main>
+    <h1>Fuel calculator: embed code builder</h1>
+    <p class="sub">Fill in the boxes using the numbers from your story. Check the preview on the right, then copy the code at the bottom into your story's embed block.</p>
+
+    <div class="tip"><b>Good to know</b>
+      <ul>
+        <li>Enter each fuel on its own. <b>Petrol 93 and 95 can move by different amounts</b>, and so can inland and coast.</li>
+        <li>Diesel with <b>0.05%</b> sulphur is <b>500ppm</b>. Diesel with <b>0.005%</b> sulphur is <b>50ppm</b>.</li>
+        <li>The <b>change per litre</b> is required. The <b>new price</b> is optional: add it and readers see the before and after price.</li>
+      </ul>
+    </div>
+
+    <section class="step">
+      <h2><span class="num">1</span>Which month, and are the prices official?</h2>
+      <div class="grid2">
+        <div>
+          <label for="month">Month the new prices are for</label>
+          <p class="from">e.g. <q>December 2026</q></p>
+          <input id="month" type="text" value="December 2026">
+        </div>
+        <div>
+          <label for="from">Date they take effect</label>
+          <p class="from">First Wednesday of the month, e.g. <q>2 December 2026</q></p>
+          <input id="from" type="text" value="2 December 2026">
+        </div>
+      </div>
+      <div class="radios" style="margin-top:12px">
+        <label><input type="radio" name="status" value="official" checked> <b>Official</b>: announced by the Department</label>
+        <label><input type="radio" name="status" value="estimate"> <b>Estimate</b>: from CEF mid-month data</label>
+      </div>
+      <div id="asofBox" hidden style="margin-top:10px">
+        <label for="asof">Estimate based on CEF data up to</label>
+        <p class="from">e.g. <q>13 November</q></p>
+        <input id="asof" type="text" placeholder="13 November">
+      </div>
+    </section>
+
+    <section class="step">
+      <h2><span class="num">2</span>Each fuel: how much does it change, and what is the new price?</h2>
+      <p class="from" style="margin-top:-4px">Type amounts as the story writes them: <b>3.52</b>, <b>R3.52</b>, <b>0,48</b> or <b>48c</b>. The green line under each box shows how it was read, so check it.</p>
+      <div id="fuels"></div>
+    </section>
+
+    <section class="step">
+      <h2><span class="num">3</span>Anything to flag? <span style="font-weight:400;color:var(--muted)">(optional)</span></h2>
+      <label for="note">Short note shown under the calculator</label>
+      <p class="from">e.g. <q>The fuel levy relief ends on 5 January 2027, which will push prices up again.</q> Leave blank for none.</p>
+      <input id="note" type="text" maxlength="200">
+    </section>
+
+    <section class="step out">
+      <h2><span class="num">4</span>Copy this into your story's embed block</h2>
+      <textarea id="code" readonly aria-label="Embed code"></textarea>
+      <button class="copy" id="copy" type="button">Copy embed code</button>
+      <div class="msg" id="msg" role="status"></div>
+      <details>
+        <summary>Setup (done once by whoever manages this)</summary>
+        <label for="host" style="margin-top:10px">Web address of fuel-calculator.html</label>
+        <input id="host" type="text" value="fuel-calculator.html">
+        <p class="from">Change this to the full hosted address, e.g. https://yourorg.github.io/fuel/fuel-calculator.html, and save this builder with that change so reporters never need to touch it.</p>
+      </details>
+    </section>
+  </main>
+
+  <aside class="preview">
+    <h2>Preview: this is what readers will see</h2>
+    <iframe id="prev" title="Calculator preview"></iframe>
+  </aside>
+</div>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+
+/* Pre-filled with the December 2026 announcement. Reporters overwrite as needed. */
+const FUELS = [
+  { k: "p95",  name: "Petrol 95",     from: "“All grades of petrol will drop by R3.52 per litre”",
+    chg: { v: "R3.52", d: "-" }, price: { i: "R26.72", c: "R25.85" } },
+  { k: "p93",  name: "Petrol 93",     from: "Check the story: 93 does not always move like 95.",
+    chg: { v: "R3.52", d: "-" }, price: { i: "", c: "" } },
+  { k: "d50",  name: "Diesel 50ppm",  from: "Diesel with 0.005% sulphur: “…will be 94c per litre cheaper”",
+    chg: { v: "94c", d: "-" }, price: { i: "", c: "" }, wholesale: true },
+  { k: "d500", name: "Diesel 500ppm", from: "Diesel with 0.05% sulphur: “…will be 48c per litre cheaper”",
+    chg: { v: "48c", d: "-" }, price: { i: "R30.38", c: "R29.50" }, wholesale: true }
+];
+const DIRS = '<option value="-">Cheaper</option><option value="+">Dearer</option><option value="0">No change</option>';
+
+/* build the four fuel cards */
+$("#fuels").innerHTML = FUELS.map(f => `
+  <div class="fuel" data-f="${f.k}">
+    <header><h3>${f.name}</h3><p class="from">${f.from}</p></header>
+    <div class="cols">
+      <div></div><div class="colhead">Inland (e.g. Gauteng)</div><div class="colhead">Coast</div>
+
+      <div class="rowlabel">Change per litre<small>required</small></div>
+      <div><div class="pair">
+        <input type="text" class="amt" data-r="inland" aria-label="${f.name} change inland" value="${f.chg.v}">
+        <select class="dir" data-r="inland" aria-label="${f.name} direction inland">${DIRS}</select></div>
+        <div class="read" data-read="chg-inland"></div></div>
+      <div><div class="pair">
+        <input type="text" class="amt" data-r="coast" aria-label="${f.name} change coast" value="${f.chg.v}">
+        <select class="dir" data-r="coast" aria-label="${f.name} direction coast">${DIRS}</select></div>
+        <label class="same"><input type="checkbox" class="sameChg" checked> Same as inland</label>
+        <div class="read" data-read="chg-coast"></div></div>
+
+      <div class="rowlabel">New price per litre<small>optional${f.wholesale ? ", wholesale" : ""}</small></div>
+      <div><input type="text" class="price" data-r="inland" aria-label="${f.name} new price inland" placeholder="e.g. R26.72" value="${f.price.i}">
+        <div class="read" data-read="price-inland"></div></div>
+      <div><input type="text" class="price" data-r="coast" aria-label="${f.name} new price coast" placeholder="e.g. R25.85" value="${f.price.c}">
+        <div class="read" data-read="price-coast"></div></div>
+    </div>
+  </div>`).join("");
+$$(".fuel").forEach(card => { card.querySelectorAll(".dir").forEach(s => s.value = "-"); });
+
+/* "3.52", "R3.52", "R 3,52", "48c" -> rand, or null */
+function parseAmount(t) {
+  t = String(t).trim().toLowerCase().replace(/\s+/g, "").replace(",", ".");
+  if (!t) return null;
+  let m;
+  if ((m = t.match(/^r?(\d+(?:\.\d+)?)$/))) return parseFloat(m[1]);
+  if ((m = t.match(/^(\d+(?:\.\d+)?)c(?:ents?)?$/))) return parseFloat(m[1]) / 100;
+  return null;
+}
+const rand = n => "R" + n.toFixed(2);
+const say = (el, text, cls) => { el.textContent = text; el.className = "read " + (cls || ""); };
+
+function readChange(card, r) {
+  const amt = card.querySelector(`.amt[data-r=${r}]`), dir = card.querySelector(`.dir[data-r=${r}]`).value;
+  const out = card.querySelector(`[data-read=chg-${r}]`);
+  if (dir === "0") { say(out, "Read as: no change", "ok"); return 0; }
+  const v = parseAmount(amt.value);
+  if (v === null) { say(out, "Can't read that. Try 3.52 or 48c", "bad"); return null; }
+  if (v > 15) { say(out, "Over R15 per litre. Check for a typo.", "bad"); return null; }
+  say(out, "Read as " + rand(v) + " " + (dir === "-" ? "cheaper" : "more expensive") + (v > 5 ? ". Very large, so double-check" : ""), v > 5 ? "bad" : "ok");
+  return dir === "-" ? -v : v;
+}
+function readPrice(card, r) {
+  const el = card.querySelector(`.price[data-r=${r}]`), out = card.querySelector(`[data-read=price-${r}]`);
+  if (!el.value.trim()) { say(out, ""); return undefined; }
+  const v = parseAmount(el.value);
+  if (v === null || v < 5 || v > 100) { say(out, "Check this price. Expected something like R26.72", "bad"); return null; }
+  say(out, "Read as " + rand(v) + " per litre", "ok");
+  return v;
+}
+
+function build() {
+  const q = new URLSearchParams(); let ok = true;
+  $$(".fuel").forEach(card => {
+    const k = card.dataset.f, same = card.querySelector(".sameChg").checked;
+    if (same) {
+      card.querySelector(".amt[data-r=coast]").value = card.querySelector(".amt[data-r=inland]").value;
+      card.querySelector(".dir[data-r=coast]").value = card.querySelector(".dir[data-r=inland]").value;
+    }
+    card.querySelector(".amt[data-r=coast]").disabled = same;
+    card.querySelector(".dir[data-r=coast]").disabled = same;
+    const ci = readChange(card, "inland"), cc = readChange(card, "coast");
+    if (ci === null || cc === null) ok = false;
+    else if (same || ci === cc) q.set(k, +ci.toFixed(2));
+    else { q.set(k + "i", +ci.toFixed(2)); q.set(k + "c", +cc.toFixed(2)); }
+    const pi = readPrice(card, "inland"), pc = readPrice(card, "coast");
+    if (pi === null || pc === null) ok = false;
+    if (pi) q.set(k + "pi", pi.toFixed(2));
+    if (pc) q.set(k + "pc", pc.toFixed(2));
+  });
+
+  const status = $('input[name=status]:checked').value;
+  $("#asofBox").hidden = status !== "estimate";
+  const month = $("#month").value.trim(), from = $("#from").value.trim(), asof = $("#asof").value.trim();
+  const problems = [];
+  if (!month) problems.push("Add the month");
+  if (!from) problems.push("Add the date the prices take effect");
+  if (status === "estimate" && !asof) problems.push("Add the CEF data date for the estimate");
+  if (!ok) problems.push("Fix the amounts marked in red");
+
+  q.set("month", month); q.set("from", from); q.set("status", status);
+  if (status === "estimate" && asof) q.set("asof", asof);
+  if ($("#note").value.trim()) q.set("note", $("#note").value.trim());
+  const qs = q.toString().replace(/\+/g, "%20");
+
+  const host = $("#host").value.trim() || "fuel-calculator.html";
+  const url = host + "?" + qs;
+  $("#code").value = problems.length ? "" : '<iframe src="' + url + '" width="100%" height="820" style="border:0;max-width:560px" title="Fuel price calculator" loading="lazy"></iframe>';
+  $("#copy").disabled = problems.length > 0;
+  $("#msg").textContent = problems.length ? problems.join(". ") + "." : "";
+  $("#msg").style.color = problems.length ? "var(--bad)" : "";
+  if (!problems.length && $("#prev").getAttribute("src") !== url) $("#prev").setAttribute("src", url);
+}
+
+document.addEventListener("input", build);
+document.addEventListener("change", build);
+$("#copy").addEventListener("click", async () => {
+  const t = $("#code").value;
+  try { await navigator.clipboard.writeText(t); } catch (_) { $("#code").select(); document.execCommand("copy"); }
+  $("#msg").style.color = "var(--ok)"; $("#msg").textContent = "Copied. Paste it into your story's embed block.";
+});
+build();
+</script>
+</body>
+</html>
