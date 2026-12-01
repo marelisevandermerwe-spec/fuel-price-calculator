@@ -14,9 +14,9 @@
     --fc-muted: #5f6368;
     --fc-border: #d9dce1;
     --fc-accent: #0b5cad;
-    --fc-down: #0a7a3d;
+    --fc-down: #0a7a3d;      /* paying less */
     --fc-down-bg: #e6f4ec;
-    --fc-up: #c0262d;
+    --fc-up: #c0262d;        /* paying more */
     --fc-up-bg: #fbeaea;
     --fc-flat-bg: #eef0f3;
     --fc-radius: 10px;
@@ -174,8 +174,8 @@ let DATA = {
   upcoming: {
     label: "December 2026",
     effective: "2 December 2026",
-    status: "official",
-    asOf: "",
+    status: "official",            // "official" or "estimate"
+    asOf: "",                      // for estimates, e.g. "13 November"
     source: "Department of Mineral and Petroleum Resources / Central Energy Fund",
     prices: {
       p95:  { inland: 26.72, coast: 25.85 },
@@ -198,6 +198,7 @@ const FUELS = {
 const $ = id => document.getElementById(id);
 const state = { fuel: "p95", region: "inland", mode: "litres" };
 
+// Optional URL presets for editors: ?fuel=p95|p93|d50|d500 &region=inland|coast &litres=120
 (function readParams() {
   const q = new URLSearchParams(location.search);
   if (FUELS[q.get("fuel")]) state.fuel = q.get("fuel");
@@ -231,6 +232,7 @@ function render() {
     ? "See how much more or less you could pay for fuel in " + up.label + ". Official prices are announced just before " + up.effective + "."
     : "See how much more or less you will pay for fuel from " + up.effective + " compared with " + (cur.label || "now") + ".";
   const changeMode = !up.prices;
+  // In change-only mode the region choice appears only when the numbers differ by region or prices were supplied.
   const regionNeeded = !changeMode || Object.values(up.change).some(c => c.inland !== c.coast) || Object.keys(up.newPrice).length > 0;
   ["regionWrap", "regionHint"].forEach(id => { $(id).hidden = !regionNeeded; });
   $("dtCur").textContent = changeMode ? "Price per litre, before" : "Price per litre, " + cur.label;
@@ -302,6 +304,7 @@ seg("mode", "mode", () => {
 });
 ["litres", "km", "cons"].forEach(id => $(id).addEventListener("input", render));
 
+/* Tell a parent page how tall we are so the iframe can resize (see embed notes). */
 function postHeight() {
   if (window.parent !== window) {
     parent.postMessage({ type: "fuel-calc-height", height: document.documentElement.scrollHeight }, "*");
@@ -309,9 +312,18 @@ function postHeight() {
 }
 new ResizeObserver(postHeight).observe(document.body);
 
+/* ---------- live data from the story / a feed ----------
+   The built-in DATA above is only the fallback. Newer data wins, in this order:
+   1. The host page posts it:  iframe.contentWindow.postMessage({type:"fuel-calc-data", data:{...}}, "*")
+      (the calculator announces itself with {type:"fuel-calc-ready"} so the page knows when to send)
+   2. A JSON feed URL:         ?feed=https://example.com/fuel.json  (needs CORS)
+   3. Inline JSON in the URL:  ?data=<url-encoded JSON>
+   Shape = same as DATA: {current:{label,effective,prices}, upcoming:{label,effective,status,asOf,prices}, footnote}
+   Bad or incomplete data is ignored, so the calculator never shows broken numbers. */
 function validPrices(p) {
   return p && Object.keys(FUELS).every(f => p[f] && ["inland", "coast"].every(r => isFinite(p[f][r]) && p[f][r] > 0));
 }
+/* Change per litre per fuel: a number (same inland and coast) or {inland, coast}. Beyond ±R15 = typo -> rejected. */
 function normChange(c) {
   if (!c) return null;
   const out = {};
@@ -323,6 +335,7 @@ function normChange(c) {
   }
   return out;
 }
+/* Optional new prices {fuel:{inland,coast}}: any entry outside R5–R100 is dropped. */
 function normNewPrice(np) {
   const out = {};
   if (!np) return out;
@@ -349,7 +362,7 @@ function applyData(d) {
       asOf: String(u.asOf || ""), source: String(u.source || DATA.upcoming.source),
       prices: full ? u.prices : null, change: ch, newPrice: full ? null : normNewPrice(u.newPrice)
     },
-    footnote: d.footnote == null ? "" : String(d.footnote)
+    footnote: d.footnote == null ? "" : String(d.footnote)   // never carry last month's footnote over
   };
   render();
   return true;
@@ -360,6 +373,12 @@ window.addEventListener("message", e => {
 (function loadFromUrl() {
   const q = new URLSearchParams(location.search);
   if (q.get("data")) { try { applyData(JSON.parse(q.get("data"))); } catch (_) {} }
+  /* Change-only, per fuel f in p95, p93, d50, d500 (rand per litre, negative = cheaper):
+       f=-3.52              same change inland and at the coast
+       fi=-3.52&fc=-3.40    different inland / coast
+       fpi=26.72&fpc=25.85  optional NEW price inland / coast (lets the calculator show before and after prices)
+     plus month, from, status, asof, note.  Example:
+     ?p95=-3.52&p93=-3.52&d50=-0.94&d500=-0.48&p95pi=26.72&p95pc=25.85&month=December 2026&from=2 December 2026&status=official */
   const fk = Object.keys(FUELS), pf = v => (v === null || v === "" ? NaN : parseFloat(v));
   const chg = {}, np = {};
   fk.forEach(f => {
