@@ -97,7 +97,6 @@
         </fieldset>
       </div>
     </div>
-    <p class="hint" id="regionHint" style="margin:-6px 0 14px">Coast = Western Cape, Eastern Cape, KwaZulu-Natal and other coastal districts. Gauteng and the rest are inland.</p>
 
     <fieldset>
       <legend>How much do you use?</legend>
@@ -141,7 +140,7 @@
 
     <p class="note" id="note1"></p>
     <p class="note" id="note2"></p>
-    <p class="note">*If prices stayed at the new level, which they won't: fuel prices are reset every month.</p>
+    <p class="note">*Estimate for illustrative purposes only. Fuel prices are updated every month.</p>
   </div>
 </div>
 
@@ -184,7 +183,7 @@ let DATA = {
       d500: { inland: 30.37, coast: 29.50 }
     }
   },
-  footnote: "The temporary fuel levy relief is smaller from 2 December (R1/l petrol, R1.50/l diesel) and ends on 5 January 2027."
+  footnote: ""   // optional extra line shown under the calculator
 };
 
 const FUELS = {
@@ -227,14 +226,14 @@ function render() {
   $("pill").className = "pill " + (isEst ? "estimate" : "official");
   $("pill").textContent = isEst
     ? "Estimate" + (up.asOf ? " · CEF data to " + up.asOf : " · based on CEF data")
-    : "Official · from " + up.effective;
+    : "Prices updated" + (up.effective ? " " + up.effective : "");
   $("lede").textContent = isEst
-    ? "See how much more or less you could pay for fuel in " + up.label + ". Official prices are announced just before " + up.effective + "."
-    : "See how much more or less you will pay for fuel from " + up.effective + " compared with " + (cur.label || "now") + ".";
+    ? "See how your fuel costs could change in " + up.label + ". Official prices are announced just before " + up.effective + "."
+    : "See how your fuel costs will change this month.";
   const changeMode = !up.prices;
   // In change-only mode the region choice appears only when the numbers differ by region or prices were supplied.
   const regionNeeded = !changeMode || Object.values(up.change).some(c => c.inland !== c.coast) || Object.keys(up.newPrice).length > 0;
-  ["regionWrap", "regionHint"].forEach(id => { $(id).hidden = !regionNeeded; });
+  $("regionWrap").hidden = !regionNeeded;
   $("dtCur").textContent = changeMode ? "Price per litre, before" : "Price per litre, " + cur.label;
   $("dtNew").textContent = "Price per litre, " + up.label + (isEst ? " (est.)" : "");
 
